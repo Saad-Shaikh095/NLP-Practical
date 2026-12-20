@@ -1,0 +1,112 @@
+#  03a_bag_of_words
+
+import nltk
+import pandas as pd
+
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from sklearn.feature_extraction.text import CountVectorizer
+
+
+# Download resources
+nltk.download("punkt_tab")
+nltk.download("stopwords")
+
+
+# Input documents
+documents = [
+    "The girl bought a chocolate",
+    "The boy ate the chocolate",
+    "The girl bought a toy",
+    "The girl played with the toy"
+]
+
+
+# 1. Text Preprocessing
+
+stop_words = set(stopwords.words("english"))
+
+def preprocess(doc):
+    words = word_tokenize(doc.lower())
+
+    words = [
+        word for word in words
+        if word.isalpha() and word not in stop_words
+    ]
+
+    return words
+
+
+processed = [preprocess(doc) for doc in documents]
+
+print("PROCESSED DOCUMENTS")
+
+for doc in processed:
+    print(doc)
+
+
+# 2. Vocabulary Creation
+
+vocabulary = sorted(set(word for doc in processed for word in doc))
+
+print("\nVOCABULARY:")
+print(vocabulary)
+
+
+# 3. Manual Bag of Words
+
+vectors = []
+
+for doc in processed:
+    row = []
+
+    for word in vocabulary:
+        row.append(doc.count(word))
+
+    vectors.append(row)
+
+
+df = pd.DataFrame(
+    vectors,
+    columns=vocabulary,
+    index=["Doc 1", "Doc 2", "Doc 3", "Doc 4"]
+)
+
+print("\nMANUAL DOCUMENT TERM MATRIX:")
+print(df)
+
+
+# 4. Bag of Words using CountVectorizer
+
+cv = CountVectorizer(stop_words="english")
+
+X = cv.fit_transform(documents)
+
+df2 = pd.DataFrame(
+    X.toarray(),
+    columns=cv.get_feature_names_out(),
+    index=df.index
+)
+
+print("\nCOUNT VECTORIZER MATRIX:")
+print(df2)
+
+
+# 5. Compare Both Matrices
+
+print("\nBoth Matrices are Same:", df.equals(df2))
+
+
+# 6. Weakness of Bag of Words
+
+a = "The girl bought the toy"
+b = "The toy bought the girl"
+
+cv2 = CountVectorizer()
+
+vectors = cv2.fit_transform([a, b]).toarray()
+
+print("\nWORD ORDER EXAMPLE:")
+print(vectors)
+
+print("Same Vector:", (vectors[0] == vectors[1]).all())
